@@ -2,9 +2,9 @@ import Foundation
 
 @objc
 public final class AdjustPurchaseVerificationResult: NSObject {
-    public var message: String
-    public var code: Int32
-    public var verificationStatus: String
+    @objc public var message: String
+    @objc public var code: Int32
+    @objc public var verificationStatus: String
 
     @objc
     public init(message: String, code: Int32, verificationStatus: String) {

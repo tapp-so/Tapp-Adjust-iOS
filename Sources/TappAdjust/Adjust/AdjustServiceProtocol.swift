@@ -5,7 +5,8 @@ import Tapp
 
 protocol AdjustServiceProtocol: AffiliateServiceProtocol {
     func set(deferredLinkDelegate: DeferredLinkDelegate)
-    
+    func trackEvent(_ event: AdjustEvent)
+
     func getAttribution(completion: @escaping (AdjustAttribution?) -> Void)
     func gdprForgetMe()
     func trackThirdPartySharing(isEnabled: Bool)

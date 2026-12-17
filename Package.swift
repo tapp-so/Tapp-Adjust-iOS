@@ -1,4 +1,4 @@
-// swift-tools-version: 5.7
+// swift-tools-version: 6.0
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -6,7 +6,6 @@ import PackageDescription
 let package = Package(
     name: "TappAdjust",
     platforms: [
-       .macOS(.v13),
        .iOS(.v15),
     ],
     products: [
@@ -18,7 +17,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/adjust/ios_sdk.git", exact: "5.0.1"),
         .package(url: "https://github.com/tapp-so/Tapp-Networking-iOS.git", exact: "1.1.7"),
-        .package(url: "https://github.com/tapp-so/Tapp-iOS.git", exact: "1.1.24"),
+        .package(url: "https://github.com/tapp-so/Tapp-iOS.git", exact: "1.1.25"),
     ],
 
     targets: [
@@ -35,6 +34,7 @@ let package = Package(
             name: "TappAdjustTests",
             dependencies: ["TappAdjust"]
         ),
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )
 

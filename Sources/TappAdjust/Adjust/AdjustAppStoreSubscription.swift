@@ -49,4 +49,24 @@ import AdjustSdk
                                                  transactionId: transactionId)
         super.init()
     }
+
+    @objc
+    public func setTransactionDate(_ transactionDate: Date) {
+        adjObject?.setTransactionDate(transactionDate)
+    }
+
+    @objc
+    public func setSalesRegion(_ salesRegion: String) {
+        adjObject?.setSalesRegion(salesRegion)
+    }
+
+    @objc
+    public func addCallbackParameter(key: String, value: String) {
+        adjObject?.addCallbackParameter(key, value: value)
+    }
+
+    @objc
+    public func addPartnerParameter(key: String, value: String) {
+        adjObject?.addPartnerParameter(key, value: value)
+    }
 }

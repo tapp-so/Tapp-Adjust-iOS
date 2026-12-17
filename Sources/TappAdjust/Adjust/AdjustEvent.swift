@@ -85,7 +85,8 @@ import AdjustSdk
 
     let adjObject: ADJEvent?
 
-    init(eventToken: String) {
+    @objc
+    public init(eventToken: String) {
         let object = ADJEvent(eventToken: eventToken)
         self.adjObject = object
         self.eventToken = eventToken

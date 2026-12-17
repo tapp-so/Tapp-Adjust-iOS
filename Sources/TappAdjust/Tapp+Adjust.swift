@@ -107,6 +107,31 @@ public extension Tapp {
     }
 
     @objc
+    static func adjustGetIdfv(completion: @escaping (String?) -> Void) {
+        instance.adjustGetIdfv(completion: completion)
+    }
+
+    private func adjustGetIdfv(completion: @escaping (String?) -> Void) {
+        guard let adjustService else {
+            completion(nil)
+            return
+        }
+        adjustService.getIdfv(completion: completion)
+    }
+
+    /// Tracks an Adjust event that carries revenue, parameters or identifiers.
+    /// For an event with only a token, `Tapp.handleEvent(config:)` is enough.
+    @objc
+    static func adjustTrackEvent(_ event: AdjustEvent) {
+        instance.adjustTrackEvent(event)
+    }
+
+    private func adjustTrackEvent(_ event: AdjustEvent) {
+        guard let adjustService else { return }
+        adjustService.trackEvent(event)
+    }
+
+    @objc
     static func adjustEnable() {
         instance.adjustEnable()
     }
@@ -324,9 +349,17 @@ public extension Tapp {
                                             completion: completion)
     }
 
-    func adjustVerifyAppStorePurchase(transactionId: String,
-                                             productId: String,
-                                                    completion: @escaping (AdjustPurchaseVerificationResult?) -> Void) {
+    @objc
+    static func adjustVerifyAppStorePurchase(_ purchase: AdjustAppStorePurchase,
+                                             completion: @escaping (AdjustPurchaseVerificationResult?) -> Void) {
+        adjustVerifyAppStorePurchase(transactionId: purchase.transactionId as String,
+                                     productId: purchase.productId as String,
+                                     completion: completion)
+    }
+
+    private func adjustVerifyAppStorePurchase(transactionId: String,
+                                              productId: String,
+                                              completion: @escaping (AdjustPurchaseVerificationResult?) -> Void) {
         guard let adjustService else {
             completion(nil)
             return
@@ -350,74 +383,97 @@ public extension Tapp {
     }
 }
 
+// MARK: - Async variants
+// None of these can fail, so they do not throw. The exception is
+// `adjustUpdateSkanConversionValue`, which throws the error reported by StoreKit.
 public extension Tapp {
-    static func getAdjustAttribution() async throws -> AdjustAttribution? {
-        try await withCheckedThrowingContinuation { continuation in
+    static func getAdjustAttribution() async -> AdjustAttribution? {
+        await withCheckedContinuation { continuation in
             getAdjustAttribution { attribution in
                 continuation.resume(returning: attribution)
             }
         }
     }
 
-    static func adjustVerifyAndTrackAppStorePurchase(with event: AdjustEvent) async throws -> AdjustPurchaseVerificationResult? {
-        try await withCheckedThrowingContinuation { continuation in
+    static func adjustVerifyAndTrackAppStorePurchase(with event: AdjustEvent) async -> AdjustPurchaseVerificationResult? {
+        await withCheckedContinuation { continuation in
             adjustVerifyAndTrackAppStorePurchase(with: event) { result in
                 continuation.resume(returning: result)
             }
         }
     }
 
-    static func adjustGetIdfa() async throws -> String? {
-        try await withCheckedThrowingContinuation { continuation in
+    static func adjustGetIdfa() async -> String? {
+        await withCheckedContinuation { continuation in
             adjustGetIdfa { idfa in
                 continuation.resume(returning: idfa)
             }
         }
     }
 
-    static func adjustGetAdid() async throws -> String? {
-        try await withCheckedThrowingContinuation { continuation in
+    static func adjustGetIdfv() async -> String? {
+        await withCheckedContinuation { continuation in
+            adjustGetIdfv { idfv in
+                continuation.resume(returning: idfv)
+            }
+        }
+    }
+
+    static func adjustGetAdid() async -> String? {
+        await withCheckedContinuation { continuation in
             adjustGetAdid { adid in
                 continuation.resume(returning: adid)
             }
         }
     }
 
-    static func adjustSdkVersion() async throws -> String? {
-        try await withCheckedThrowingContinuation { continuation in
+    static func adjustSdkVersion() async -> String? {
+        await withCheckedContinuation { continuation in
             adjustSdkVersion { version in
                 continuation.resume(returning: version)
             }
         }
     }
 
-    static func adjustRequestAppTrackingAuthorization() async throws -> NSNumber? {
-        try await withCheckedThrowingContinuation { continuation in
+    static func adjustRequestAppTrackingAuthorization() async -> NSNumber? {
+        await withCheckedContinuation { continuation in
             adjustRequestAppTrackingAuthorization { value in
                 continuation.resume(returning: value)
             }
         }
     }
 
-    static func adjustUpdateSkanConversionValue(_ value: Int, coarseValue: String?, lockWindow: NSNumber?) async throws -> Error? {
-        try await withCheckedThrowingContinuation { continuation in
+    static func adjustUpdateSkanConversionValue(_ value: Int, coarseValue: String?, lockWindow: NSNumber?) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             adjustUpdateSkanConversionValue(value, coarseValue: coarseValue, lockWindow: lockWindow) { error in
-                continuation.resume(returning: error)
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume()
+                }
             }
         }
     }
 
     static func adjustVerifyAppStorePurchase(transactionId: String,
-                                             productId: String) async throws -> AdjustPurchaseVerificationResult? {
-        try await withCheckedThrowingContinuation { continuation in
+                                             productId: String) async -> AdjustPurchaseVerificationResult? {
+        await withCheckedContinuation { continuation in
             adjustVerifyAppStorePurchase(transactionId: transactionId, productId: productId) { result in
                 continuation.resume(returning: result)
             }
         }
     }
 
-    static func adjustIsEnabled() async throws -> NSNumber {
-        try await withCheckedThrowingContinuation { continuation in
+    static func adjustVerifyAppStorePurchase(_ purchase: AdjustAppStorePurchase) async -> AdjustPurchaseVerificationResult? {
+        await withCheckedContinuation { continuation in
+            adjustVerifyAppStorePurchase(purchase) { result in
+                continuation.resume(returning: result)
+            }
+        }
+    }
+
+    static func adjustIsEnabled() async -> NSNumber {
+        await withCheckedContinuation { continuation in
             adjustIsEnabled { enabled in
                 continuation.resume(returning: enabled)
             }
@@ -433,7 +489,7 @@ private extension Tapp {
 
 extension Tapp: @retroactive AffiliateServiceOverrideProtocol {
     public var overrideService: AffiliateServiceProtocol {
-        let service = AdjustAffiliateService(keychainHelper: KeychainHelper.shared)
+        let service = AdjustAffiliateService.shared
 
         service.set(deferredLinkDelegate: self)
 

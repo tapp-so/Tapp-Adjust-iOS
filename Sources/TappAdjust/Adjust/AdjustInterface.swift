@@ -9,7 +9,8 @@ protocol AdjustInterfaceProtocol: AnyObject {
     
     func initialize(appToken: String, environment: Environment)
     func processDeepLink(url: URL, completion: ResolvedURLCompletion?)
-    func trackEvent(eventID: String) -> Bool 
+    func trackEvent(eventID: String) -> Bool
+    func trackEvent(_ event: AdjustEvent) -> Bool
 
     func getAttribution(completion: @escaping (AdjustAttribution?) -> Void) 
     func gdprForgetMe() 
@@ -56,10 +57,13 @@ final class AdjustInterface: NSObject, AdjustInterfaceProtocol {
     func initialize(appToken: String,
                     environment: Environment) {
         self.environment = environment
+        // Adjust logs are verbose in sandbox and suppressed in production.
+        let isProduction = environment == .production
         let adjustConfig = ADJConfig(appToken: appToken,
-                                     environment: environment.adjustEnvironment)
+                                     environment: environment.adjustEnvironment,
+                                     suppressLogLevel: isProduction)
 
-        adjustConfig?.logLevel = .verbose
+        adjustConfig?.logLevel = isProduction ? .suppress : .verbose
         adjustConfig?.delegate = self
 
         Adjust.initSdk(adjustConfig)
@@ -121,6 +125,22 @@ final class AdjustInterface: NSObject, AdjustInterfaceProtocol {
             return true
         }
         return false
+    }
+
+    func trackEvent(_ event: AdjustEvent) -> Bool {
+        let context = "Track event (Adjust)"
+        guard let object = event.adjObject else {
+            TappLog.logInfo(message: "Did not track event (\(event.eventToken)) - Initialization failed",
+                            environment: environment,
+                            context: context)
+            return false
+        }
+
+        Adjust.trackEvent(object)
+        TappLog.logInfo(message: "Did track event (\(event.eventToken))",
+                        environment: environment,
+                        context: context)
+        return true
     }
 
     func getAttribution(completion: @escaping (AdjustAttribution?) -> Void)

@@ -5,10 +5,22 @@ import Tapp
 
 final class AdjustAffiliateService: AdjustServiceProtocol {
     var delegate: AnyObject?
-    
-    fileprivate(set) var isInitialized = false
 
-    static let shared = AdjustAffiliateService(keychainHelper: KeychainHelper())
+    // The Adjust SDK drops events tracked before it is initialised, and it is only initialised
+    // once Tapp has an app token. Events are held here until then.
+    static let maxPendingEvents = 100
+
+    private let lock = NSLock()
+    private var initialized = false
+    private var pendingEvents: [() -> Void] = []
+
+    var isInitialized: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return initialized
+    }
+
+    static let shared = AdjustAffiliateService(keychainHelper: KeychainHelper.shared)
 
     let keychainHelper: KeychainHelperProtocol
     let adjustInterface: AdjustInterfaceProtocol
@@ -41,8 +53,21 @@ final class AdjustAffiliateService: AdjustServiceProtocol {
         adjustInterface.initialize(appToken: token,
                                    environment: environment)
 
-        isInitialized = true
+        lock.lock()
+        initialized = true
+        let events = pendingEvents
+        pendingEvents.removeAll()
+        lock.unlock()
+
         TappLog.logInfo(message: "Adjust SDK initialized", environment: environment, context: context)
+
+        if !events.isEmpty {
+            TappLog.logInfo(message: "Will track \(events.count) event(s) received before initialization",
+                            environment: environment,
+                            context: context)
+            events.forEach { $0() }
+        }
+
         completion?(.success(()))
     }
 
@@ -69,7 +94,30 @@ final class AdjustAffiliateService: AdjustServiceProtocol {
             return
         }
 
-        _ = adjustInterface.trackEvent(eventID: eventId)
+        performWhenInitialized { [adjustInterface] in
+            _ = adjustInterface.trackEvent(eventID: eventId)
+        }
+    }
+
+    func trackEvent(_ event: AdjustEvent) {
+        performWhenInitialized { [adjustInterface] in
+            _ = adjustInterface.trackEvent(event)
+        }
+    }
+
+    private func performWhenInitialized(_ event: @escaping () -> Void) {
+        lock.lock()
+        if initialized {
+            lock.unlock()
+            event()
+            return
+        }
+
+        if pendingEvents.count >= Self.maxPendingEvents {
+            pendingEvents.removeFirst()
+        }
+        pendingEvents.append(event)
+        lock.unlock()
     }
 }
 

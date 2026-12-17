@@ -1,4 +1,4 @@
-// swift-tools-version: 5.7
+// swift-tools-version: 6.0
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -6,7 +6,6 @@ import PackageDescription
 let package = Package(
     name: "TappAdjust",
     platforms: [
-       .macOS(.v13),
        .iOS(.v15),
     ],
     products: [
@@ -35,6 +34,7 @@ let package = Package(
             name: "TappAdjustTests",
             dependencies: ["TappAdjust"]
         ),
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )
 

@@ -554,4 +554,4 @@ We follow semantic versioning. See the repository [tags](https://github.com/tapp
 
 ## License
 
-MIT © Tapp — see [LICENSE.md](LICENSE.md).
+MIT © TAPP.SO LIMITED — see [LICENSE.md](LICENSE.md).

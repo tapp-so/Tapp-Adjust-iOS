@@ -40,13 +40,13 @@ Do not initialise the Adjust SDK yourself (`Adjust.initSdk`) alongside this pack
 | --- | --- | --- |
 | [Tapp-iOS](https://github.com/tapp-so/Tapp-iOS) (`Tapp`) | exactly `1.1.25` | `>= 1.1.25` |
 | [Tapp-Networking-iOS](https://github.com/tapp-so/Tapp-Networking-iOS) (`TappNetworking`) | exactly `1.1.7` | `>= 1.1.7` |
-| [Adjust iOS SDK](https://github.com/adjust/ios_sdk) (`AdjustSdk`) | exactly `5.0.1` | `Adjust`, exactly `5.0.1` |
+| [Adjust iOS SDK](https://github.com/adjust/ios_sdk) (`AdjustSdk`) | exactly `5.8.2` | `Adjust`, exactly `5.8.2` |
 
 Check `Package.swift` and `Tapp-Adjust.podspec` for the authoritative values.
 
 ## Installation
 
-Current version: **1.1.28**.
+Current version: **1.1.29**.
 
 ### Swift Package Manager
 
@@ -66,7 +66,7 @@ Or in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/tapp-so/Tapp-Adjust-iOS.git", from: "1.1.28")
+    .package(url: "https://github.com/tapp-so/Tapp-Adjust-iOS.git", from: "1.1.29")
 ],
 targets: [
     .target(
@@ -543,7 +543,7 @@ Pass it to `Tapp.adjustVerifyAppStorePurchase(_:)`, or use the overload that tak
 
 ## Known limitations
 
-These were verified against the source of Tapp-Adjust 1.1.28 and Tapp-iOS 1.1.25.
+These were verified against the source of Tapp-Adjust 1.1.29 and Tapp-iOS 1.1.25.
 
 * **Incoming deep links are not passed to the Adjust SDK.** The package does not call `Adjust.processDeeplink` or `ADJLinkResolution` for links your app is opened with.
 * **No Adjust configuration hooks.** Apart from the app token and environment, the `ADJConfig` is not customisable (for example external device ID, default tracker, attribution-changed or session callbacks, ATT waiting interval).

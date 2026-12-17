@@ -17,7 +17,7 @@ Pod::Spec.new do |spec|
   spec.framework      = 'SystemConfiguration'
   spec.ios.framework  = 'Foundation'
 
-  spec.dependency 'Tapp', '>= 1.1.24'
+  spec.dependency 'Tapp', '>= 1.1.25'
   spec.dependency 'Tapp-Networking', '>= 1.1.7'
   spec.dependency 'Adjust', '5.0.1'
 end

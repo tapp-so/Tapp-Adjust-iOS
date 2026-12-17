@@ -38,7 +38,7 @@ Do not initialise the Adjust SDK yourself (`Adjust.initSdk`) alongside this pack
 
 | Dependency | Swift Package Manager | CocoaPods |
 | --- | --- | --- |
-| [Tapp-iOS](https://github.com/tapp-so/Tapp-iOS) (`Tapp`) | exactly `1.1.24` | `>= 1.1.24` |
+| [Tapp-iOS](https://github.com/tapp-so/Tapp-iOS) (`Tapp`) | exactly `1.1.25` | `>= 1.1.25` |
 | [Tapp-Networking-iOS](https://github.com/tapp-so/Tapp-Networking-iOS) (`TappNetworking`) | exactly `1.1.7` | `>= 1.1.7` |
 | [Adjust iOS SDK](https://github.com/adjust/ios_sdk) (`AdjustSdk`) | exactly `5.0.1` | `Adjust`, exactly `5.0.1` |
 
@@ -128,7 +128,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 * **Linking the module is enough.** `TappAdjust` extends `Tapp` to conform to `AffiliateServiceOverrideProtocol`. When the stored configuration's affiliate is `.adjust`, `Tapp` picks up the Adjust service through that conformance. There is no registration call.
 * **You do not supply the Adjust app token.** `TappConfiguration` takes only your Tapp `authToken` and `tappToken`. On `Tapp.start`, the SDK requests your app's secrets from Tapp's backend, receives the Adjust app token, stores it with the configuration in the keychain and initialises Adjust with it. The Adjust app token is configured on the Tapp side, not in your app.
-* **Initialisation is asynchronous and needs the network.** Adjust is initialised only after the secrets request succeeds. If that request fails, Adjust is not initialised at that point; initialisation is attempted again the next time the SDK needs it (`Tapp.url(config:)`, `Tapp.fetchLinkData(for:)`) or on the next launch. From Tapp-iOS 1.1.25, launches after the first initialise Adjust straight away from the app token cached in the keychain, without waiting for the request.
+* **Initialisation is asynchronous and needs the network.** Adjust is initialised only after the secrets request succeeds. If that request fails, Adjust is not initialised at that point; initialisation is attempted again the next time the SDK needs it (`Tapp.url(config:)`, `Tapp.fetchLinkData(for:)`) or on the next launch. Launches after the first initialise Adjust straight away from the app token cached in the keychain, without waiting for the request.
 * **Adjust logging follows the environment.** Adjust's own console logging is verbose in `.sandbox` and suppressed in `.production`.
 * **Environment mapping.** `TappConfiguration.env` selects the Adjust environment:
 
@@ -167,11 +167,11 @@ What differs under `.adjust` is where the deferred link comes from:
 
 1. The Adjust SDK delivers the deferred deep link to Tapp-Adjust (Adjust's `adjustDeferredDeeplinkReceived` callback).
 2. Tapp-Adjust forwards the URL to `Tapp`, which records an impression with Tapp's backend.
-3. If a `TappDelegate` is set, `Tapp` reads the `adj_t` query parameter from the URL, fetches the link data for it from Tapp's backend, stores it as the origin link data and calls `didOpenApplication(with:)`. If the lookup fails, `didFailResolvingURL(url:error:)` is called.
+3. `Tapp` reads the `adj_t` query parameter from the URL, fetches the link data for it from Tapp's backend and stores it as the origin link data. If a `TappDelegate` is set, it then calls `didOpenApplication(with:)`, or `didFailResolvingURL(url:error:)` if the lookup fails.
 
 Notes:
 
-* `Tapp` holds the delegate weakly. With Tapp-iOS 1.1.24, if no delegate is set (or it has been deallocated) when the deferred link arrives, the link data is neither fetched nor stored, so `Tapp.fetchOriginLinkData` will not return it later. From Tapp-iOS 1.1.25 the link data is fetched and stored whether or not a delegate is set.
+* `Tapp` holds the delegate weakly. The link data is fetched and stored whether or not a delegate is set, so `Tapp.fetchOriginLinkData` can return it later.
 * The Adjust callback returns `true`, so the Adjust SDK also attempts to open the deferred deep link itself.
 
 ## Deep Links
@@ -244,8 +244,8 @@ func application(_ application: UIApplication, continue userActivity: NSUserActi
 
 ### What is different under `.adjust`
 
-* **`Tapp.shouldProcess(url:)`** returns `true` when the URL has an `adj_t` query parameter. With Tapp-iOS 1.1.24 the host is not checked; from Tapp-iOS 1.1.25 the host must also be `tapp.so` or a subdomain of it. (With `.tapp` only the host is checked.) It returns `false` if `Tapp.start` has never stored a configuration.
-* **`Tapp.fetchLinkData(for:)`** looks the link up on Tapp's backend using the value of `adj_t` as the link token (with `.tapp` it uses the `t` parameter). It still requires a `tapp.so` host; see [Known limitations](#known-limitations).
+* **`Tapp.shouldProcess(url:)`** returns `true` when the URL's host is `tapp.so` or a subdomain of it and the URL has an `adj_t` query parameter. (With `.tapp` only the host is checked.) It returns `false` if `Tapp.start` has never stored a configuration.
+* **`Tapp.fetchLinkData(for:)`** looks the link up on Tapp's backend using the value of `adj_t` as the link token (with `.tapp` it uses the `t` parameter). It applies the same check as `Tapp.shouldProcess(url:)` first, and fails with `TappServiceError.unprocessableEntity` if the URL does not pass it.
 * **Incoming links are not passed to the Adjust SDK.** The package does not call `Adjust.processDeeplink` for links your app is opened with. See [Known limitations](#known-limitations).
 * **`Tapp.adjustConvert(universalLink:with:)`** is available to convert an Adjust universal link into a custom-scheme URL (wraps `Adjust.convertUniversalLink(_:withScheme:)`).
 
@@ -543,9 +543,8 @@ Pass it to `Tapp.adjustVerifyAppStorePurchase(_:)`, or use the overload that tak
 
 ## Known limitations
 
-These were verified against the source of Tapp-Adjust 1.1.28 and Tapp-iOS 1.1.24.
+These were verified against the source of Tapp-Adjust 1.1.28 and Tapp-iOS 1.1.25.
 
-* **`Tapp.shouldProcess(url:)` and `Tapp.fetchLinkData(for:)` apply different checks with Tapp-iOS 1.1.24.** `shouldProcess` accepts any URL with an `adj_t` parameter, but `fetchLinkData` also requires the host to be `tapp.so` or a subdomain of it, and fails with `TappServiceError.unprocessableEntity` otherwise. Tapp links for Adjust-integrated apps satisfy both. From Tapp-iOS 1.1.25 both calls use the same check: a `tapp.so` host and an `adj_t` parameter.
 * **Incoming deep links are not passed to the Adjust SDK.** The package does not call `Adjust.processDeeplink` or `ADJLinkResolution` for links your app is opened with.
 * **No Adjust configuration hooks.** Apart from the app token and environment, the `ADJConfig` is not customisable (for example external device ID, default tracker, attribution-changed or session callbacks, ATT waiting interval).
 
